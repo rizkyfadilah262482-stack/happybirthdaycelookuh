@@ -55,6 +55,7 @@ h3{margin:0;font-size:2.6rem;color:var(--rose);font-weight:400;line-height:1.1}
 .final{font-size:2.6rem;color:var(--rose);margin:0}
 .music{position:fixed;z-index:6;right:.9rem;top:calc(env(safe-area-inset-top,0px) + .8rem);width:2.9rem;height:2.9rem;border-radius:50%;border:1px solid color-mix(in srgb,var(--rose) 40%,transparent);background:var(--glass);backdrop-filter:blur(8px);color:var(--rose);font-size:1.3rem;cursor:pointer;display:none;align-items:center;justify-content:center}
 .music.show{display:flex}
+#musicErr{display:none;position:fixed;z-index:6;left:1rem;right:1rem;top:calc(env(safe-area-inset-top,0px) + 4.2rem);background:#fffaf5;color:#4a1a2c;border-radius:12px;padding:.7rem 1rem;font-size:1rem;line-height:1.4;box-shadow:0 8px 22px rgba(0,0,0,.3);text-align:center}
 .music.on{animation:spin 6s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .music:focus-visible{outline:3px solid var(--rose);outline-offset:3px}
@@ -69,7 +70,8 @@ h3{margin:0;font-size:2.6rem;color:var(--rose);font-weight:400;line-height:1.1}
 </head>
 <body>
 <canvas id="fx" aria-hidden="true"></canvas>
-<button class="music" id="music" aria-label="Putar atau jeda musik">&#9835;</button>
+<button class="music show" id="music" aria-label="Putar atau jeda musik">&#9835;</button>
+<div id="musicErr" role="status">Lagu belum bisa dimuat. Pastikan file lagu.mp3 ada di folder yang sama dengan index.html.</div>
 <audio id="bgm" loop preload="auto" src="lagu.mp3"></audio>
 <main>
   <p class="kicker">Selamat ulang tahun, sayang</p>
@@ -178,13 +180,24 @@ h3{margin:0;font-size:2.6rem;color:var(--rose);font-weight:400;line-height:1.1}
 
   var bgm=$('bgm'),mb=$('music');
   function setOn(on){mb.classList.toggle('on',on);mb.style.opacity=on?1:.55}
-  function playMusic(){mb.classList.add('show');var p=bgm.play();if(p&&p.then)p.then(function(){setOn(true)}).catch(function(){setOn(false)})}
-  mb.addEventListener('click',function(){if(bgm.paused){bgm.play();setOn(true)}else{bgm.pause();setOn(false)}});
+  function playMusic(){var p=bgm.play();if(p&&p.then)p.then(function(){setOn(true)}).catch(function(){setOn(false);if(bgm.error)err()})}
+  function err(){var e=$('musicErr');e.style.display='block';setTimeout(function(){e.style.display='none'},6000)}
+  bgm.addEventListener('error',function(){setOn(false);mb.dataset.bad='1'});
+  mb.addEventListener('click',function(){if(mb.dataset.bad||bgm.error){err();return}if(bgm.paused){bgm.play();setOn(true)}else{bgm.pause();setOn(false)}});
+  var started=false,evs=['pointerdown','touchstart','keydown','click'];
+  function off(){evs.forEach(function(e){removeEventListener(e,kick,true)})}
+  function kick(ev){
+    if(started||(ev&&ev.target&&mb.contains(ev.target)))return;
+    var p=bgm.play();
+    if(p&&p.then)p.then(function(){started=true;setOn(true);off()}).catch(function(){});
+    else{started=true;off()}
+  }
+  evs.forEach(function(e){addEventListener(e,kick,true)});
+  kick();
   var env=$('env');
   env.addEventListener('click',function(){
     env.classList.add('open');env.disabled=true;$('envHint').style.display='none';
     if(!reduce)burst();
-    playMusic();
     setTimeout(function(){show('letterSec')},900);
   });
   $('goMem').addEventListener('click',function(){this.style.display='none';show('memSec')});
