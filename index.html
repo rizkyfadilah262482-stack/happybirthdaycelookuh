@@ -46,10 +46,20 @@ h1{margin:.1rem 0 0;font-size:clamp(5rem,28vw,8rem);line-height:1;color:var(--ro
 .dots li{padding-left:1.7rem;position:relative;margin:.45rem 0}
 .dots li:before{content:"\2665";position:absolute;left:0;color:#d63a62}
 h3{margin:0;font-size:2.6rem;color:var(--rose);font-weight:400;line-height:1.1}
-.cake{width:13rem;margin:1rem auto .4rem;display:block;filter:drop-shadow(0 10px 18px rgba(120,20,50,.3))}
-.flame{transform-origin:center bottom;animation:fl .45s ease-in-out infinite alternate}
-.out .flame{display:none}
-@keyframes fl{from{transform:scaleY(.85) rotate(-5deg)}to{transform:scaleY(1.1) rotate(5deg)}}
+.cake{width:min(19rem,94%);margin:1rem auto .6rem;display:block;overflow:visible;filter:drop-shadow(0 12px 18px rgba(120,20,50,.28))}
+.fl{animation:flick .7s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes flick{0%{transform:scale(1,1) rotate(-2deg)}25%{transform:scale(.92,1.09) rotate(2.5deg)}50%{transform:scale(1.06,.94) rotate(-1deg)}75%{transform:scale(.95,1.07) rotate(3deg)}100%{transform:scale(1,1) rotate(-2deg)}}
+.gl{animation:glowp 1.6s ease-in-out infinite alternate}
+@keyframes glowp{from{opacity:.6}to{opacity:1}}
+#ambient{transition:opacity 1.3s;animation:glowp 2.4s ease-in-out infinite alternate}
+.out #ambient{opacity:0;animation:none}
+.sm{opacity:0;stroke:#b9a7b0;transform-box:fill-box;transform-origin:50% 100%}
+.dead .fl,.dead .gl{display:none}
+.dead .sm{animation:smoke 2.4s ease-out forwards}
+@keyframes smoke{0%{opacity:.75;transform:translateY(0) scaleY(.5)}100%{opacity:0;transform:translateY(-26px) scaleY(1.25)}}
+.blowing .fl{animation:lean .2s ease-in-out infinite alternate}
+.blowing .gl{animation:none;opacity:.45}
+@keyframes lean{from{transform:scale(.78,1.22) rotate(-20deg)}to{transform:scale(.68,.8) rotate(26deg)}}
 .btn{background:linear-gradient(135deg,#ff6b8e,#c42a55);color:#fff;border:0;border-radius:999px;padding:.7rem 1.9rem;font:600 1.25rem "Cormorant Garamond",serif;cursor:pointer;box-shadow:0 6px 18px rgba(196,42,85,.4)}
 .btn:active{transform:translateY(2px)}
 .final{font-size:2.6rem;color:var(--rose);margin:0}
@@ -65,7 +75,7 @@ h3{margin:0;font-size:2.6rem;color:var(--rose);font-weight:400;line-height:1.1}
 .polaroid:nth-child(even){align-self:flex-end;transform:rotate(2.5deg)}
 .polaroid img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:2px}
 .polaroid:after{content:"\2665";position:absolute;bottom:.5rem;left:0;right:0;text-align:center;color:#d63a62;font-size:1.4rem}
-@media (prefers-reduced-motion:reduce){.music.on{animation:none}.flame,.seal{animation:none}#env .card,#env .flap{transition:none}.section.show{animation:none}}
+@media (prefers-reduced-motion:reduce){.music.on{animation:none}.fl,.gl,.seal,#ambient{animation:none}.dead .sm{animation:none}#env .card,#env .flap{transition:none}.section.show{animation:none}}
 </style>
 </head>
 <body>
@@ -120,14 +130,7 @@ h3{margin:0;font-size:2.6rem;color:var(--rose);font-weight:400;line-height:1.1}
   <section class="section" id="cakeSec">
     <h3 class="script">Make a wish</h3>
     <p class="note">Pejamkan mata, bisikkan satu harapan, lalu tiup lilinnya.</p>
-    <svg class="cake" viewBox="0 0 200 175" id="cake" aria-hidden="true">
-      <g id="candles"></g>
-      <rect x="25" y="88" width="150" height="34" rx="8" fill="#7a2a3f"/>
-      <path d="M25 98q12 14 25 0t25 0 25 0 25 0 25 0v-3a8 8 0 0 0-8-7H33a8 8 0 0 0-8 7z" fill="#fff6ef"/>
-      <rect x="15" y="122" width="170" height="38" rx="9" fill="#ee6f8f"/>
-      <path d="M15 133q14 12 28 0t28 0 28 0 28 0 28 0 27 0" fill="none" stroke="#fff6ef" stroke-width="4"/>
-      <path d="M100 150c-6-5-11-8-11-12a5.5 5.5 0 0 1 11-2 5.5 5.5 0 0 1 11 2c0 4-5 7-11 12z" fill="#fff6ef"/>
-    </svg>
+    <svg class="cake" viewBox="0 0 260 250" id="cake" aria-hidden="true"></svg>
     <button class="btn" id="blow">Tiup lilinnya</button>
   </section>
 
@@ -150,13 +153,50 @@ h3{margin:0;font-size:2.6rem;color:var(--rose);font-weight:400;line-height:1.1}
   }
   tick();setInterval(tick,1000);
 
-  var html='';
-  for(var i=0;i<15;i++){
-    var x=22+i*11.8,y=72+(i%2)*5;
-    html+='<rect x="'+(x-2)+'" y="'+y+'" width="4" height="16" rx="1.5" fill="'+(i%2?'#ffd9a0':'#fff6ef')+'"/>'+
-          '<path class="flame" d="M'+x+' '+(y-12)+'q4.5 5.5 0 11q-4.5-5.5 0-11z" fill="#ffb02e"/>';
-  }
-  $('candles').innerHTML=html;
+  var cakeSvg=(function(){
+    var d='<defs>'+
+    '<linearGradient id="gB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9db5"/><stop offset="1" stop-color="#df4f79"/></linearGradient>'+
+    '<linearGradient id="gT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe3ea"/><stop offset="1" stop-color="#ffb3c4"/></linearGradient>'+
+    '<linearGradient id="sh" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".2"/><stop offset=".28" stop-color="#fff" stop-opacity=".24"/><stop offset=".65" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".26"/></linearGradient>'+
+    '<linearGradient id="cA" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#ffd9e3"/><stop offset="1" stop-color="#f2a3b8"/></linearGradient>'+
+    '<linearGradient id="cB" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff0c9"/><stop offset=".6" stop-color="#ffd27a"/><stop offset="1" stop-color="#e8a73c"/></linearGradient>'+
+    '<linearGradient id="fo" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff6a13"/><stop offset=".55" stop-color="#ffae2b"/><stop offset="1" stop-color="#ffe88a"/></linearGradient>'+
+    '<linearGradient id="fi" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffd25a"/><stop offset="1" stop-color="#fffbe6"/></linearGradient>'+
+    '<radialGradient id="gl"><stop offset="0" stop-color="#ffd27a" stop-opacity=".6"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>'+
+    '<radialGradient id="amb"><stop offset="0" stop-color="#ffc774" stop-opacity=".55"/><stop offset="1" stop-color="#ffc774" stop-opacity="0"/></radialGradient>'+
+    '</defs>';
+    var s=d+'<ellipse id="ambient" cx="130" cy="82" rx="126" ry="80" fill="url(#amb)"/>';
+    s+='<ellipse cx="130" cy="222" rx="122" ry="18" fill="rgba(0,0,0,.16)"/><ellipse cx="130" cy="218" rx="122" ry="18" fill="#fff6ef"/><ellipse cx="130" cy="217" rx="104" ry="13" fill="#f6dfe4"/>';
+    var bb='M38,150V208a92,16 0 0 0 184,0V150Z';
+    s+='<path d="'+bb+'" fill="url(#gB)"/><path d="'+bb+'" fill="url(#sh)"/>';
+    s+='<ellipse cx="130" cy="150" rx="92" ry="16" fill="#fff3ee"/>';
+    var L=[10,18,12,22,9,16,20,11],k,x,e;
+    for(k=0;k<16;k++){x=44+k*(172/15);e=150+16*Math.sqrt(1-Math.pow((x-130)/92,2));
+      s+='<rect x="'+(x-5.5).toFixed(1)+'" y="'+(e-3).toFixed(1)+'" width="11" height="'+(L[k%8]+4)+'" rx="5.5" fill="#fff3ee"/>';}
+    for(k=0;k<7;k++){s+='<path transform="translate('+(62+k*17.7).toFixed(1)+','+(190+(k%2?6:0))+')" d="M0,2C-3,-2 -7,1 0,7C7,1 3,-2 0,2Z" fill="#fff6ef" opacity=".92"/>';}
+    for(k=0;k<15;k++){x=44+k*(172/14);e=208+16*Math.sqrt(1-Math.pow((x-130)/92,2));
+      s+='<circle cx="'+x.toFixed(1)+'" cy="'+(e-1).toFixed(1)+'" r="3.8" fill="#fff6ef" stroke="rgba(120,20,50,.12)"/>';}
+    var tb='M66,112V148a64,12 0 0 0 128,0V112Z';
+    s+='<path d="'+tb+'" fill="url(#gT)"/><path d="'+tb+'" fill="url(#sh)"/>';
+    s+='<ellipse cx="130" cy="112" rx="64" ry="12" fill="#fff6ef"/>';
+    var M=[7,12,8,14,6,10];
+    for(k=0;k<11;k++){x=72+k*(116/10);e=112+12*Math.sqrt(1-Math.pow((x-130)/64,2));
+      s+='<rect x="'+(x-5.5).toFixed(1)+'" y="'+(e-3).toFixed(1)+'" width="11" height="'+(M[k%6]+4)+'" rx="5.5" fill="#fff6ef"/>';}
+    s+='<text x="130" y="152" text-anchor="middle" font-family="Cormorant Garamond,Georgia,serif" font-weight="600" font-size="21" fill="#c42a55">15</text>';
+    var sp=['#ff6b8e','#f1c27d','#ffffff','#e8577a'];
+    for(k=0;k<14;k++){s+='<circle cx="'+(52+k*12.3+(k%3)*2).toFixed(1)+'" cy="'+(151+(k%3)*3.2).toFixed(1)+'" r="1.5" fill="'+sp[k%4]+'"/>';}
+    var OUT='M0,0C-3.4,-1 -3.8,-5 -1.8,-8.5C-.9,-10.2 -.2,-11.6 0,-14C.3,-11.6 1,-10.2 1.9,-8.5C3.8,-5 3.4,-1 0,0Z';
+    var INN='M0,-.2C-1.7,-1 -1.9,-3.4 -.9,-5.2C-.4,-6 0,-6.6 0,-7.6C.2,-6.6 .5,-6 1,-5.2C1.9,-3.4 1.7,-1 0,-.2Z';
+    for(k=0;k<15;k++){var t=k/14,cx=78+k*7.5,cy=114+5*Math.sin(Math.PI*t);
+      s+='<g id="c'+k+'" transform="translate('+cx.toFixed(1)+','+cy.toFixed(1)+')">'+
+      '<rect x="-1.9" y="-30" width="3.8" height="30" rx="1.5" fill="url(#'+(k%2?'cB':'cA')+')"/>'+
+      '<rect x="-.4" y="-34" width=".8" height="4.5" rx=".4" fill="#4a2a2a"/>'+
+      '<g transform="translate(0,-34)"><circle class="gl" cy="-7" r="12" fill="url(#gl)"/>'+
+      '<g class="fl" style="animation-duration:'+(.5+Math.random()*.4).toFixed(2)+'s;animation-delay:-'+Math.random().toFixed(2)+'s"><path d="'+OUT+'" fill="url(#fo)"/><path d="'+INN+'" fill="url(#fi)"/><ellipse cy="-1.3" rx="1.1" ry="1.5" fill="#5aa8ff" opacity=".75"/></g></g>'+
+      '<path class="sm" d="M0,-36C-3,-43 3,-48 0,-56C-2,-61 2,-64 0,-70" fill="none" stroke-width="1.6" stroke-linecap="round"/></g>';}
+    return s;
+  })();
+  $('cake').innerHTML=cakeSvg;
 
   var cv=$('fx'),ctx=cv.getContext('2d'),parts=[],reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
   function size(){cv.width=innerWidth;cv.height=innerHeight}
@@ -203,9 +243,12 @@ h3{margin:0;font-size:2.6rem;color:var(--rose);font-weight:400;line-height:1.1}
   $('goMem').addEventListener('click',function(){this.style.display='none';show('memSec')});
   $('goCake').addEventListener('click',function(){this.style.display='none';show('cakeSec')});
   $('blow').addEventListener('click',function(){
-    $('cake').classList.add('out');this.style.display='none';
-    if(!reduce)burst();
-    setTimeout(function(){show('endSec')},500);
+    var btn=this,cake=$('cake'),order=[],i;btn.style.display='none';cake.classList.add('blowing');
+    for(i=0;i<15;i++)order.push(i);
+    order.sort(function(p,q){return Math.abs(p-7)-Math.abs(q-7)||p-q});
+    var gap=reduce?0:90,wait=reduce?0:650;
+    order.forEach(function(n,k){setTimeout(function(){$('c'+n).classList.add('dead')},wait+k*gap)});
+    setTimeout(function(){cake.classList.remove('blowing');cake.classList.add('out');if(!reduce)burst();setTimeout(function(){show('endSec')},500)},wait+15*gap+600);
   });
 })();
 </script>
